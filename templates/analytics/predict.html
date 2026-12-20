@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}ML Score Predictor — EduPulse{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">scikit-learn · Ridge &amp; Logistic Regression</p>
+      <h1>Final Score &amp; Pass Predictor</h1>
+    </div>
+  </div>
+
+  <div class="split-grid">
+    <div class="card">
+      <h3>Enter student indicators</h3>
+      <form method="post" class="stack-form">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn btn-primary btn-full" type="submit">Predict Outcome</button>
+      </form>
+      {% if not user.is_authenticated %}
+        <p class="footnote">Tip: <a class="link-teal" href="{% url 'accounts:login' %}">Log in</a> to auto-fill from your own marks and save prediction history.</p>
+      {% endif %}
+    </div>
+
+    <div class="stack-col">
+      {% if result %}
+        <div class="card result-card result-{{ result.risk_level }}">
+          <p class="eyebrow">Prediction Result</p>
+          <div class="result-top">
+            <div>
+              <span class="muted">Predicted Final Score</span>
+              <strong class="big-score">{{ result.predicted_score }}%</strong>
+            </div>
+            <div>
+              <span class="muted">Pass Probability</span>
+              <strong class="mid-score">{{ result.pass_probability }}%</strong>
+            </div>
+            <span class="pill pill-{{ result.risk_level }}">{{ result.risk_label }}</span>
+          </div>
+          <h4>Actionable recommendations</h4>
+          <ul class="tips-list">
+            {% for tip in result.tips %}
+              <li>{{ tip }}</li>
+            {% endfor %}
+          </ul>
+        </div>
+      {% else %}
+        <div class="card empty-card">
+          <h3>Ready to predict</h3>
+          <p>Submit the form to estimate expected final exam score, pass probability, risk tier, and personalized study recommendations.</p>
+        </div>
+      {% endif %}
+
+      <div class="card">
+        <h3>Model Transparency (Hold-Out Test Split)</h3>
+        <div class="mini-metrics">
+          <div><span>Train / Test</span><strong>{{ metrics.train_size }} / {{ metrics.test_size }}</strong></div>
+          <div><span>MAE</span><strong>±{{ metrics.mae }}%</strong></div>
+          <div><span>R² Score</span><strong>{{ metrics.r2 }}</strong></div>
+          <div><span>Pass Acc.</span><strong>{{ metrics.pass_accuracy }}%</strong></div>
+        </div>
+        <h4>Relative Feature Influence</h4>
+        <div class="bars">
+          {% for name, pct in metrics.feature_weights.items %}
+            <div class="bar-row">
+              <span>{{ name }}</span>
+              <div class="bar-track"><div class="bar-fill" style="width: {{ pct }}%"></div></div>
+              <strong>{{ pct }}%</strong>
+            </div>
+          {% endfor %}
+        </div>
+        <p class="footnote">Trained on a synthetic educational sample dataset (<code>data/sample_student_outcomes.csv</code>) for learning and demonstration — not an official grade guarantee.</p>
+      </div>
+    </div>
+  </div>
+
+  {% if history %}
+    <div class="card table-section">
+      <h3>Recent Prediction History</h3>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Subject</th>
+              <th>Attendance</th>
+              <th>Mid-Sem</th>
+              <th>Study hrs</th>
+              <th>Predicted</th>
+              <th>Pass Prob.</th>
+              <th>Tier</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in history %}
+              <tr>
+                <td>{{ p.created_at|date:"d M, H:i" }}</td>
+                <td>{% if p.subject %}{{ p.subject.code }}{% else %}General{% endif %}</td>
+                <td>{{ p.attendance_pct }}%</td>
+                <td>{{ p.midsem_pct }}%</td>
+                <td>{{ p.study_hours_per_day }}h</td>
+                <td><strong>{{ p.predicted_score }}%</strong></td>
+                <td>{{ p.pass_probability }}%</td>
+                <td><span class="pill pill-{{ p.risk_level }}">{{ p.get_risk_level_display }}</span></td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

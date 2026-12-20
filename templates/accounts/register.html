@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Register — EduPulse{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="card auth-card">
+    <p class="eyebrow">Start tracking</p>
+    <h1>Create your account</h1>
+    <form method="post" class="stack-form">
+      {% csrf_token %}
+      {{ form.as_p }}
+      <button class="btn btn-primary btn-full" type="submit">Create account</button>
+    </form>
+    <p class="auth-foot">Already registered? <a class="link-teal" href="{% url 'accounts:login' %}">Log in</a></p>
+  </div>
+</section>
+{% endblock %}

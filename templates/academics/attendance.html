@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Attendance — EduPulse{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Daily Log</p>
+      <h1>Attendance Tracker</h1>
+    </div>
+  </div>
+  <div class="split-grid">
+    <div class="card">
+      <h3>Mark attendance</h3>
+      {% if subjects %}
+        <form method="post" class="stack-form">
+          {% csrf_token %}
+          {{ form.as_p }}
+          <button class="btn btn-primary btn-full" type="submit">Save Attendance</button>
+        </form>
+        <p class="footnote">Saving a date that already exists for a subject updates its status.</p>
+      {% else %}
+        <p class="muted">Please <a class="link-teal" href="{% url 'academics:subjects' %}">add at least one subject</a> first.</p>
+      {% endif %}
+    </div>
+    <div class="card">
+      <div class="section-row">
+        <h3>Recent attendance records</h3>
+      </div>
+      <form method="get" class="filter-row filter-row-2">
+        <select name="subject">
+          <option value="">All subjects</option>
+          {% for s in subjects %}
+            <option value="{{ s.id }}" {% if selected_subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s.code }} — {{ s.name }}</option>
+          {% endfor %}
+        </select>
+        <button class="btn btn-primary btn-sm" type="submit">Filter</button>
+      </form>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Subject</th>
+              <th>Status</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for r in records %}
+              <tr>
+                <td>{{ r.date|date:"d M Y" }}</td>
+                <td><code>{{ r.subject.code }}</code> — {{ r.subject.name }}</td>
+                <td>
+                  <span class="pill {% if r.status == 'present' %}pill-ok{% elif r.status == 'absent' %}pill-needs_attention{% else %}pill-on_track{% endif %}">
+                    {{ r.get_status_display }}
+                  </span>
+                </td>
+                <td class="right">
+                  <form method="post" action="{% url 'academics:attendance_delete' r.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-danger-link">Delete</button>
+                  </form>
+                </td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="4" class="muted">No attendance records logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
