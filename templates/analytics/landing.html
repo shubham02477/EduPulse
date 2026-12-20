@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}EduPulse — Turn Marks &amp; Attendance Into Clear Study Insights{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-inner">
+    <p class="eyebrow">Diploma &amp; College Academic Analytics</p>
+    <h1>Track marks, monitor attendance, and predict exam readiness.</h1>
+    <p class="lead">
+      EduPulse combines relational SQL/DBMS tracking with <strong>Pandas</strong> data analysis
+      and an explainable <strong>scikit-learn</strong> score predictor so you always know which subjects need attention next.
+    </p>
+    <div class="hero-actions">
+      {% if user.is_authenticated %}
+        <a class="btn btn-primary" href="{% url 'analytics:dashboard' %}">Open Dashboard</a>
+      {% else %}
+        <a class="btn btn-primary" href="{% url 'accounts:register' %}">Create Free Account</a>
+      {% endif %}
+      <a class="btn btn-outline" href="{% url 'analytics:predict' %}">Try ML Score Predictor</a>
+    </div>
+    <div class="model-strip">
+      <div><span>Sample Dataset</span><strong>{{ metrics.total_rows }} rows</strong></div>
+      <div><span>Regression MAE</span><strong>±{{ metrics.mae }}%</strong></div>
+      <div><span>R² Score</span><strong>{{ metrics.r2 }}</strong></div>
+      <div><span>Pass Accuracy</span><strong>{{ metrics.pass_accuracy }}%</strong></div>
+    </div>
+    <p class="footnote">ML metrics measured on a held-out 20% test split of synthetic educational sample data.</p>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="feature-grid">
+    <article class="card">
+      <span class="chip">Django ORM + SQL</span>
+      <h3>Structured Subject Tracking</h3>
+      <p>Organize subjects by semester and credits, log quizzes, labs, and mid-sem exams, and track daily attendance with unique constraints.</p>
+    </article>
+    <article class="card">
+      <span class="chip">Pandas + NumPy</span>
+      <h3>Automated Insights &amp; CSV</h3>
+      <p>Compute subject averages, weak-subject alerts, and Pearson correlation between attendance and marks — plus one-click CSV import and export.</p>
+    </article>
+    <article class="card">
+      <span class="chip">scikit-learn</span>
+      <h3>Explainable Score Predictor</h3>
+      <p>Predict expected final exam scores and pass probability using Ridge &amp; Logistic Regression with transparent feature importance weights.</p>
+    </article>
+  </div>
+</section>
+{% endblock %}

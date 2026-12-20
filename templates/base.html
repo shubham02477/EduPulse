@@ -1,0 +1,60 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}EduPulse — Student Performance Analyzer{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'analytics:landing' %}">
+      <span class="brand-badge">EP</span>
+      <span>EduPulse</span>
+    </a>
+    <button class="nav-toggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="nav-menu">Menu</button>
+    <nav id="nav-menu" class="nav-links">
+      {% if user.is_authenticated %}
+        <a href="{% url 'analytics:dashboard' %}">Dashboard</a>
+        <a href="{% url 'academics:subjects' %}">Subjects</a>
+        <a href="{% url 'academics:assessments' %}">Assessments</a>
+        <a href="{% url 'academics:attendance' %}">Attendance</a>
+        <a href="{% url 'analytics:predict' %}">ML Predictor</a>
+        <form action="{% url 'accounts:logout' %}" method="post" class="inline-form">
+          {% csrf_token %}
+          <button type="submit" class="btn-link">Logout</button>
+        </form>
+      {% else %}
+        <a href="{% url 'analytics:predict' %}">ML Predictor</a>
+        <a href="{% url 'accounts:login' %}">Log in</a>
+        <a class="btn btn-primary btn-sm" href="{% url 'accounts:register' %}">Get Started</a>
+      {% endif %}
+    </nav>
+  </header>
+
+  {% if messages %}
+    <div class="toast-stack" aria-live="polite">
+      {% for message in messages %}
+        <div class="toast toast-{{ message.tags|default:'info' }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <main>{% block content %}{% endblock %}</main>
+
+  <footer class="footer">
+    <div>
+      <strong>EduPulse</strong> · Student Performance Analyzer &amp; Mini ML Study Tracker
+    </div>
+    <div>Built with Django, Pandas, NumPy, scikit-learn &amp; Chart.js</div>
+  </footer>
+
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — EduPulse{% endblock %}
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+{% endblock %}
+{% block content %}
+<section class="container section">
+  <div class="page-head">
+    <div>
+      <p class="eyebrow">Academic Overview</p>
+      <h1>Welcome, {{ user.first_name|default:user.username }}</h1>
+    </div>
+    <div class="head-actions">
+      <a class="btn btn-outline btn-sm" href="{% url 'academics:assessment_export' %}">Export CSV</a>
+      <a class="btn btn-primary btn-sm" href="{% url 'academics:assessments' %}">+ Add Assessment</a>
+    </div>
+  </div>
+
+  {% if not analytics.has_data %}
+    <div class="card empty-card">
+      <h2>Let's set up your semester</h2>
+      <p>Add your first subject to unlock Pandas performance charts, attendance tracking, and weak-subject alerts.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="{% url 'academics:subjects' %}">Add Your Subjects</a>
+        <a class="btn btn-outline" href="{% url 'analytics:predict' %}">Try ML Predictor</a>
+      </div>
+    </div>
+  {% else %}
+    <div class="kpi-grid">
+      <article class="kpi-card">
+        <span>Average Score</span>
+        <strong>{% if analytics.kpis.avg_score is not None %}{{ analytics.kpis.avg_score }}%{% else %}—{% endif %}</strong>
+        <small>{{ analytics.kpis.assessment_count }} assessment{{ analytics.kpis.assessment_count|pluralize }}</small>
+      </article>
+      <article class="kpi-card">
+        <span>Overall Attendance</span>
+        <strong class="{% if analytics.kpis.attendance_pct is not None and analytics.kpis.attendance_pct < 75 %}text-danger{% endif %}">
+          {% if analytics.kpis.attendance_pct is not None %}{{ analytics.kpis.attendance_pct }}%{% else %}—{% endif %}
+        </strong>
+        <small>Target: 75% minimum</small>
+      </article>
+      <article class="kpi-card">
+        <span>Subjects Needing Focus</span>
+        <strong class="{% if analytics.kpis.weak_count %}text-warn{% else %}text-ok{% endif %}">{{ analytics.kpis.weak_count }}</strong>
+        <small>Out of {{ analytics.kpis.subject_count }} subjects</small>
+      </article>
+      <article class="kpi-card">
+        <span>Attendance ↔ Marks (r)</span>
+        <strong>{% if analytics.kpis.correlation is not None %}{{ analytics.kpis.correlation }}{% else %}—{% endif %}</strong>
+        <small>Pearson correlation</small>
+      </article>
+    </div>
+
+    {% if analytics.weak_subjects %}
+      <div class="alert-box">
+        <strong>Focus recommended:</strong>
+        <ul>
+          {% for item in analytics.weak_subjects %}
+            <li><strong>{{ item.code }} {{ item.name }}</strong> — {{ item.reasons }}</li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <div class="chart-grid">
+      <article class="card">
+        <h3>Subject Average vs Target (%)</h3>
+        <div class="chart-wrap"><canvas id="subjectChart"></canvas></div>
+      </article>
+      <article class="card">
+        <h3>Score Trend Over Time (%)</h3>
+        <div class="chart-wrap"><canvas id="trendChart"></canvas></div>
+      </article>
+    </div>
+
+    <div class="card table-section">
+      <div class="section-row">
+        <h3>Subject Breakdown</h3>
+        <a class="link-teal" href="{% url 'academics:subjects' %}">Manage subjects</a>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Subject</th>
+              <th>Sem</th>
+              <th>Avg Score</th>
+              <th>Target</th>
+              <th>Attendance</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in analytics.subject_rows %}
+              <tr>
+                <td><code>{{ row.code }}</code></td>
+                <td>{{ row.name }}</td>
+                <td>{{ row.semester }}</td>
+                <td>{% if row.avg_score is not None %}{{ row.avg_score }}%{% else %}—{% endif %}</td>
+                <td>{{ row.target_score|floatformat:0 }}%</td>
+                <td>{% if row.attendance_pct is not None %}{{ row.attendance_pct }}%{% else %}—{% endif %}</td>
+                <td>
+                  {% if row.needs_focus %}
+                    <span class="pill pill-warn">Needs Focus</span>
+                  {% else %}
+                    <span class="pill pill-ok">On Track</span>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card table-section">
+      <div class="section-row">
+        <h3>Recent Assessments</h3>
+        <a class="link-teal" href="{% url 'academics:assessments' %}">View all</a>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Subject</th>
+              <th>Title</th>
+              <th>Type</th>
+              <th>Score</th>
+              <th>%</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for a in analytics.recent_assessments %}
+              <tr>
+                <td>{{ a.date|date:"d M Y" }}</td>
+                <td><code>{{ a.subject.code }}</code></td>
+                <td>{{ a.title }}</td>
+                <td>{{ a.get_assessment_type_display }}</td>
+                <td>{{ a.score_obtained|floatformat:"-1" }} / {{ a.max_score|floatformat:"-1" }}</td>
+                <td><strong>{{ a.percentage }}%</strong></td>
+              </tr>
+            {% empty %}
+              <tr><td colspan="6" class="muted">No assessments logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+{% block extra_js %}
+{% if analytics.has_data %}
+<script>
+  window.EDUPULSE_SUBJECTS = {{ chart_subjects_json|safe }};
+  window.EDUPULSE_TREND = {{ chart_trend_json|safe }};
+</script>
+{% endif %}
+{% endblock %}
